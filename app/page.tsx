@@ -9,6 +9,8 @@ export default function Home(){
  const [step,move]=useState(0),[tries,tease]=useState(0),[sound,toggle]=useState(true);
  const [choices,choose]=useState<number[]>([]),[date,pick]=useState(""),[time,hour]=useState(""),[note,write]=useState("");
  const [error,report]=useState(""),[busy,wait]=useState(false),[copied,copy]=useState(false);
+ const pending=useRef(false);
+ const [receipt,setReceipt]=useState("");
  const audio=useRef<AudioContext|null>(null), last=useRef(0), title=useRef<HTMLHeadingElement>(null);
  const [min,setMin]=useState("");
  useEffect(()=>{setMin(today());if(step)title.current?.focus({preventScroll:true});window.scrollTo(0,0)},[step]);
@@ -28,31 +30,36 @@ export default function Home(){
  const line=choices.map(i=>activities[i]).join("  →  ");
  const summary="Hẹn cậu lúc "+time+" ngày "+human(date)+" (giờ Việt Nam) nhé!\n"+line+(note.trim()?"\n"+note.trim():"");
  async function send(){
-  if(busy)return;
+  if(pending.current)return;
   if(!validTime(date,time)){report("Giờ này qua mất rồi. Cậu chọn lại giờ nha!");return}
+  pending.current=true;
   wait(true);report("");
   try{
    const r=await fetch("/api/hen",{method:"POST",headers:{"Content-Type":"application/json","x-invite":"date"},body:JSON.stringify({date,time,note,choices}),signal:AbortSignal.timeout(21000)});
-   const packet=await r.json() as {state:string,key?:string,body?:Record<string,string>};
+   const packet=await r.json() as {state:string,code?:string,key?:string,body?:Record<string,string>};
    let state=packet.state;
    if(state==="direct"&&packet.key&&packet.body){
     const result=await fetch("https://formsubmit.co/ajax/"+packet.key,{
       method:"POST",headers:{Accept:"application/json"},
       body:new URLSearchParams({...packet.body,_url:location.origin+"/",_template:"table",_captcha:"false"}),signal:AbortSignal.timeout(18000)
     });
+    if(result.status===429){
+     report("Dịch vụ email đang giới hạn lượt gửi. Cậu thử lại sau hoặc sao chép lịch nhắn tớ nhé.");
+     return;
+    }
     const info=await result.json() as {message?:string,success?:boolean|string};
     state=/activat|confirm your email/i.test(info.message||"")?"activation":
      result.ok&&String(info.success)==="true"?"accepted":"failed";
    }
-   if(state==="accepted")go(4);
+   if(state==="accepted"){setReceipt(packet.code||"");go(4)}
    else if(state==="activation") report("Hộp thư của tớ còn chờ kích hoạt. Cậu sao chép lịch rồi nhắn tớ nhé!");
    else if(state==="provider-limit")report("Dịch vụ email đang giới hạn lượt gửi. Cậu sao chép lịch rồi nhắn tớ nha.");
-   else if(state==="limit") report("Vừa có một lượt gửi. Đợi 45 giây rồi thử lại nha.");
+   else if(state==="limit") report("Có nhiều lượt gửi trong phút vừa rồi. Cậu giữ trang này và thử lại sau một phút nha.");
    else if(state==="past")report("Giờ hẹn đã qua. Cậu sửa lịch nhé!");
    else if(state==="invalid")report("Cậu kiểm tra lại lịch và bỏ đường link trong lời nhắn nhé.");
    else report("Chưa xác nhận được việc gửi email. Cậu thử lại hoặc sao chép lịch rồi nhắn tớ nha.");
   }catch{report("Chưa nhận được phản hồi. Cậu sao chép lịch rồi nhắn tớ nha.")}
-  finally{wait(false)}
+  finally{pending.current=false;wait(false)}
  }
  async function save(){try{await navigator.clipboard.writeText(summary);copy(true)}catch{window.prompt("Sao chép lịch hẹn",summary)}}
  const h=(s:string)=><h1 tabIndex={-1} ref={title}>{s}</h1>;
@@ -88,7 +95,7 @@ export default function Home(){
    {step>=3&&<>
     {step===4&&<Cat mood={2}/>}
     {h(step===3?"Chốt kèo này nhé?":"Hẹn gặp cậu nha!")}
-    {step===4&&<p>Dịch vụ email đã nhận lịch. Tớ đi chọn đồ đây!</p>}
+    {step===4&&<p>Dịch vụ email đã nhận lịch{receipt && <strong> #{receipt}</strong>}. Tớ đi chọn đồ đây!</p>}
     <div className="ticket"><strong>{line}</strong><div>{time} · {human(date)} (giờ Việt Nam)</div>{note.trim()&&<p>{note.trim()}</p>}</div>
     {step===3&&<>
      <p className="notice">Khi cậu bấm gửi, FormSubmit sẽ chuyển lịch và lời nhắn vào email của tớ, rồi lưu bản gửi trong 30 ngày.</p>
@@ -96,6 +103,7 @@ export default function Home(){
      <div className="actions"><button disabled={busy} onClick={()=>go(2)}>Sửa lịch</button><button className="primary" disabled={busy} onClick={send}>{busy?"Đang gửi…":"Gửi lịch hẹn"}<Heart/></button></div>
     </>}
     <button className={step===3?"link":"primary"} onClick={save}>{copied?<Check/>:<Copy/>}{copied?"Đã sao chép":"Sao chép lịch"}</button>
+    {step===4&&<div><button className="link" onClick={()=>{setReceipt("");choose([]);pick("");hour("");write("");go(1)}}>Gửi lịch khác</button></div>}
    </>}
    </div>
   </section>

@@ -34,7 +34,7 @@ Khi triển khai, cấu hình biến môi trường trên máy chủ và liên k
 - `app/page.tsx` quản lý các bước chọn và gửi lịch.
 - `app/art.tsx` và `app/globals.css` chứa hình minh họa, hiệu ứng và giao diện.
 - `app/plan.ts` định nghĩa hoạt động và kiểm tra ngày giờ.
-- `app/api/hen/route.ts` kiểm tra dữ liệu và giới hạn toàn trang một lượt gửi mỗi 45 giây. D1 chỉ lưu mốc thời gian giới hạn gửi. FormSubmit nhận nội dung lịch và lời nhắn khi khách xác nhận gửi.
+- `app/api/hen/route.ts` kiểm tra dữ liệu và cho phép tối đa 10 lượt gửi trên toàn trang trong 60 giây. Mỗi lượt có mã riêng trong tiêu đề email. Người nhận có thể chọn **Gửi lịch khác** sau khi gửi thành công. D1 chỉ lưu mốc thời gian giới hạn gửi. FormSubmit nhận nội dung lịch và lời nhắn khi khách xác nhận gửi.
 - `.openai/hosting.json` chỉ có cấu hình liên kết tài nguyên. Mã dự án triển khai và giá trị cấu hình hộp thư được giữ riêng.
 
 Ý tưởng nút né chuột lấy cảm hứng từ [do-you-love-me](https://github.com/nguyenthinh-contact/do-you-love-me). Phông [Baloo 2](https://github.com/google/fonts/tree/main/ofl/baloo2) được phân phối theo [SIL Open Font License](public/OFL.txt).
